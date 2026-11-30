@@ -3,8 +3,6 @@ package uniesp.unibolos.internal.cliente.dto;
 import jakarta.validation.constraints.*;
 import org.hibernate.validator.constraints.br.CPF;
 
-import java.time.LocalDateTime;
-
 public record CriarClienteRequest(
         @NotNull
         String nome,
