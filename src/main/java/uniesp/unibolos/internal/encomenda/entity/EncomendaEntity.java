@@ -89,12 +89,11 @@ public class EncomendaEntity {
         historico.associarEncomenda(this);
     }
 
-    public void alterarDados(String descricao, int quantidade, BigDecimal valor_total,
-                             String status, String observacoes) {
+    public void alterarDados(String descricao, int quantidade, BigDecimal valor_total, LocalDate dataEntrega, String observacoes) {
         this.descricao = descricao;
         this.quantidade = quantidade;
         this.valorTotal = valor_total;
-        this.status = status;
+        this.dataEntrega = dataEntrega;
         this.observacoes = observacoes;
     }
 
