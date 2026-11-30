@@ -2,9 +2,11 @@
 package uniesp.unibolos.internal.encomenda.service;
 
 import uniesp.unibolos.internal.encomenda.dto.AtualizarEncomendaRequest;
+import uniesp.unibolos.internal.encomenda.dto.AtualizarStatusEncomendaRequest;
 import uniesp.unibolos.internal.encomenda.dto.CriarEncomendaRequest;
 import uniesp.unibolos.internal.encomenda.dto.EncomendaResumoResponse;
 import uniesp.unibolos.internal.encomenda.entity.EncomendaEntity;
+import uniesp.unibolos.internal.encomenda.mapper.EncomendaMapper;
 import uniesp.unibolos.internal.encomenda.repository.EncomendaRepository;
 import uniesp.unibolos.internal.cliente.repository.ClienteRepository;
 import uniesp.unibolos.internal.funcionario.repository.FuncionarioRepository;
@@ -17,6 +19,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class EncomendaService {
@@ -24,8 +29,13 @@ public class EncomendaService {
     private final EncomendaRepository encomendaRepository;
     private final ClienteRepository clienteRepository;
     private final FuncionarioRepository funcionarioRepository;
+    private final EncomendaValidacaoService validacaoService;
+    private final EncomendaMapper encomendaMapper;
 
+    @Transactional
     public EncomendaResumoResponse criarEncomenda(CriarEncomendaRequest request) {
+
+        String status = validacaoService.validarStatus(request.status());
 
         ClienteEntity cliente = clienteRepository.findById(request.id_cliente())
                 .orElseThrow(() -> new EntityNotFoundException("Cliente não encontrado"));
@@ -38,7 +48,7 @@ public class EncomendaService {
                 request.quantidade(),
                 request.valorTotal(),
                 request.dataEntrega(),
-                request.status(),
+                status,
                 request.observacoes()
         );
 
@@ -47,29 +57,31 @@ public class EncomendaService {
 
         encomendaRepository.save(encomenda);
 
-        return converterParaResponse(encomenda);
+        return encomendaMapper.converterParaResponse(encomenda);
     }
 
+    @Transactional(readOnly = true)
     public EncomendaResumoResponse buscarEncomendaPorId(Long id) {
 
-        EncomendaEntity encomenda = encomendaRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Encomenda não encontrada"));
+        EncomendaEntity encomenda = buscarPorId(id);
 
-        return converterParaResponse(encomenda);
+        return encomendaMapper.converterParaResponse(encomenda);
     }
 
+    @Transactional(readOnly = true)
     public Page<EncomendaResumoResponse> listarTodos(Pageable pageable) {
 
         return encomendaRepository.findAll(pageable)
-                .map(this::converterParaResponse);
+                .map(encomendaMapper::converterParaResponse);
     }
 
     @Transactional
     public EncomendaResumoResponse atualizarEncomenda(
             Long id, AtualizarEncomendaRequest request) {
 
-        EncomendaEntity encomenda = encomendaRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Encomenda não encontrada"));
+        EncomendaEntity encomenda = buscarPorId(id);
+
+        validacaoService.validarEncomendaNaoFinalizada(encomenda);
 
         encomenda.alterarDados(
                 request.descricao(),
@@ -79,23 +91,49 @@ public class EncomendaService {
                 request.observacoes()
         );
 
-        return converterParaResponse(encomenda);
+        return encomendaMapper.converterParaResponse(encomenda);
     }
 
-    private EncomendaResumoResponse converterParaResponse(EncomendaEntity encomenda) {
+    @Transactional
+    public EncomendaResumoResponse atualizarStatus(
+            Long id, AtualizarStatusEncomendaRequest request) {
 
-        return new EncomendaResumoResponse(
-                encomenda.getId_encomenda(),
-                encomenda.getCliente().getId_cliente(),
-                encomenda.getFuncionario().getIdFuncionario(),
-                encomenda.getDescricao(),
-                encomenda.getQuantidade(),
-                encomenda.getValorTotal(),
-                encomenda.getDataPedido(),
-                encomenda.getDataEntrega(),
-                encomenda.getStatus(),
-                encomenda.getObservacoes()
-        );
+        EncomendaEntity encomenda = buscarPorId(id);
+
+        validacaoService.validarEncomendaNaoFinalizada(encomenda);
+
+        String status = validacaoService.validarStatus(request.status());
+
+        encomenda.alterarStatus(status);
+
+        return encomendaMapper.converterParaResponse(encomenda);
     }
 
+    @Transactional
+    public EncomendaResumoResponse cancelarEncomenda(Long id) {
+
+        EncomendaEntity encomenda = buscarPorId(id);
+
+        validacaoService.validarEncomendaNaoFinalizada(encomenda);
+
+        encomenda.cancelar();
+
+        return encomendaMapper.converterParaResponse(encomenda);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<EncomendaResumoResponse> listarAtrasadas(Pageable pageable) {
+
+        return encomendaRepository.findByDataEntregaBeforeAndStatusNotIn(
+                LocalDate.now(),
+                List.of("ENTREGUE", "CANCELADA"),
+                pageable
+        ).map(encomendaMapper::converterParaResponse);
+    }
+
+    private EncomendaEntity buscarPorId(Long id) {
+
+        return encomendaRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Encomenda não encontrada"));
+    }
 }

@@ -3,16 +3,17 @@ package uniesp.unibolos.internal.encomenda.entity;
 
 import uniesp.unibolos.internal.cliente.entity.ClienteEntity;
 import uniesp.unibolos.internal.funcionario.entity.FuncionarioEntity;
+import uniesp.unibolos.internal.historico.entity.HistoricoEntity;
+import uniesp.unibolos.internal.pagamento.entity.PagamentoEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import uniesp.unibolos.internal.historico.entity.HistoricoEntity;
-import uniesp.unibolos.internal.pagamento.entity.PagamentoEntity;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -34,10 +35,10 @@ public class EncomendaEntity {
     private FuncionarioEntity funcionario;
 
     @OneToMany(mappedBy = "encomenda")
-    private List<PagamentoEntity> pagamentos;
+    private List<PagamentoEntity> pagamentos = new ArrayList<>();
 
     @OneToMany(mappedBy = "encomenda")
-    private List<HistoricoEntity> historicos;
+    private List<HistoricoEntity> historicos = new ArrayList<>();
 
     @Column(nullable = false, columnDefinition = "TEXT")
     private String descricao;
@@ -60,11 +61,11 @@ public class EncomendaEntity {
     @Column(columnDefinition = "TEXT")
     private String observacoes;
 
-    public EncomendaEntity(String descricao, int quantidade, BigDecimal valor_total,
+    public EncomendaEntity(String descricao, int quantidade, BigDecimal valorTotal,
                            LocalDate dataEntrega, String status, String observacoes) {
         this.descricao = descricao;
         this.quantidade = quantidade;
-        this.valorTotal = valor_total;
+        this.valorTotal = valorTotal;
         this.dataEntrega = dataEntrega;
         this.status = status;
         this.observacoes = observacoes;
@@ -89,12 +90,20 @@ public class EncomendaEntity {
         historico.associarEncomenda(this);
     }
 
-    public void alterarDados(String descricao, int quantidade, BigDecimal valor_total, LocalDate dataEntrega, String observacoes) {
+    public void alterarDados(String descricao, int quantidade, BigDecimal valorTotal,
+                             LocalDate dataEntrega, String observacoes) {
         this.descricao = descricao;
         this.quantidade = quantidade;
-        this.valorTotal = valor_total;
+        this.valorTotal = valorTotal;
         this.dataEntrega = dataEntrega;
         this.observacoes = observacoes;
     }
 
+    public void alterarStatus(String status) {
+        this.status = status;
+    }
+
+    public void cancelar() {
+        this.status = "CANCELADA";
+    }
 }
