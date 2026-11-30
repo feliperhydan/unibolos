@@ -18,6 +18,7 @@ public record CriarClienteRequest(
                 message = "Telefone inválido")
         String telefone,
 
+        @NotBlank
         @Email
         String email,
 

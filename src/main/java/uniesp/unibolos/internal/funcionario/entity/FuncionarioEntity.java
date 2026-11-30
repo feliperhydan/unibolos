@@ -43,6 +43,7 @@ public class FuncionarioEntity {
         this.cargo = cargo;
         this.email = email;
         this.telefone = telefone;
+        this.ativo = true;
         this.admitidoEm = LocalDateTime.now();
     }
 
