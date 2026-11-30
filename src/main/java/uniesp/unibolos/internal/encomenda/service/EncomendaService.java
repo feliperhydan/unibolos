@@ -1,6 +1,7 @@
 
 package uniesp.unibolos.internal.encomenda.service;
 
+import uniesp.unibolos.internal.encomenda.dto.AtualizarEncomendaRequest;
 import uniesp.unibolos.internal.encomenda.dto.CriarEncomendaRequest;
 import uniesp.unibolos.internal.encomenda.dto.EncomendaResumoResponse;
 import uniesp.unibolos.internal.encomenda.entity.EncomendaEntity;
@@ -14,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -60,6 +62,24 @@ public class EncomendaService {
 
         return encomendaRepository.findAll(pageable)
                 .map(this::converterParaResponse);
+    }
+
+    @Transactional
+    public EncomendaResumoResponse atualizarEncomenda(
+            Long id, AtualizarEncomendaRequest request) {
+
+        EncomendaEntity encomenda = encomendaRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Encomenda não encontrada"));
+
+        encomenda.alterarDados(
+                request.descricao(),
+                request.quantidade(),
+                request.valorTotal(),
+                request.dataEntrega(),
+                request.observacoes()
+        );
+
+        return converterParaResponse(encomenda);
     }
 
     private EncomendaResumoResponse converterParaResponse(EncomendaEntity encomenda) {
