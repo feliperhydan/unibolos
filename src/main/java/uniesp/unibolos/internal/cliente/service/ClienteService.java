@@ -3,6 +3,7 @@ package uniesp.unibolos.internal.cliente.service;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import uniesp.unibolos.internal.cliente.dto.ClienteResumoResponse;
 import uniesp.unibolos.internal.cliente.dto.CriarClienteRequest;
@@ -11,9 +12,6 @@ import uniesp.unibolos.internal.cliente.entity.ClienteEntity;
 import uniesp.unibolos.internal.cliente.mapper.ClienteMapper;
 import uniesp.unibolos.internal.cliente.repository.ClienteRepository;
 import uniesp.unibolos.shared.exception.RecursoNaoEncontradoException;
-
-import java.awt.print.Pageable;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -42,10 +40,15 @@ public class ClienteService {
         cliente.ativar();
     }
 
-    public List<ClienteResumoResponse> listarClientes() {
-        return clienteRepository.findAllByAtivoTrue()
-                .stream()
-                .map(ClienteMapper::paraResumoResposta)
-                .toList();
+    @Transactional
+    public Page<ClienteResumoResponse> listarClientes(Pageable pageable) {
+        return clienteRepository.findAllByAtivoTrue(pageable).map(ClienteMapper::paraResumoResposta);
+    }
+
+    @Transactional
+    public ClienteResumoResponse buscarPorId(Long id) {
+        ClienteEntity cliente = clienteRepository.findById(id)
+                .orElseThrow(() -> new ClienteNaoEncontradoException(id));
+        return ClienteMapper.paraResumoResposta(cliente);
     }
 }

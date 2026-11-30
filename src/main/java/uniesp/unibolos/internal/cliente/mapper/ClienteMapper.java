@@ -19,6 +19,7 @@ public final class ClienteMapper {
                 request.endereco()
         );
     }
+
     public static CriarClienteResponse converterParaResposta(ClienteEntity cliente) {
         return new CriarClienteResponse(
                 cliente.getNome(),
@@ -30,8 +31,7 @@ public final class ClienteMapper {
         );
     }
 
-    public static ClienteResumoResponse paraResumoResposta(
-            ClienteEntity cliente) {
+    public static ClienteResumoResponse paraResumoResposta(ClienteEntity cliente) {
         return new ClienteResumoResponse(
                 cliente.getId_cliente(),
                 cliente.getNome(),
@@ -43,5 +43,4 @@ public final class ClienteMapper {
                 cliente.isAtivo()
         );
     }
-
 }
