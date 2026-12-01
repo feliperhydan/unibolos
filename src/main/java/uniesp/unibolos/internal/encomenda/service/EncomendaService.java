@@ -10,6 +10,7 @@ import uniesp.unibolos.internal.encomenda.mapper.EncomendaMapper;
 import uniesp.unibolos.internal.encomenda.repository.EncomendaRepository;
 import uniesp.unibolos.internal.cliente.repository.ClienteRepository;
 import uniesp.unibolos.internal.funcionario.repository.FuncionarioRepository;
+import uniesp.unibolos.internal.pagamento.repository.PagamentoRepository;
 import uniesp.unibolos.internal.cliente.entity.ClienteEntity;
 import uniesp.unibolos.internal.funcionario.entity.FuncionarioEntity;
 import jakarta.persistence.EntityNotFoundException;
@@ -18,6 +19,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import uniesp.unibolos.shared.exception.RegraNegocioException;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -29,6 +31,7 @@ public class EncomendaService {
     private final EncomendaRepository encomendaRepository;
     private final ClienteRepository clienteRepository;
     private final FuncionarioRepository funcionarioRepository;
+    private final PagamentoRepository pagamentoRepository;
     private final EncomendaValidacaoService validacaoService;
     private final EncomendaMapper encomendaMapper;
 
@@ -79,9 +82,16 @@ public class EncomendaService {
     public EncomendaResumoResponse atualizarEncomenda(
             Long id, AtualizarEncomendaRequest request) {
 
-        EncomendaEntity encomenda = buscarPorId(id);
+        EncomendaEntity encomenda = encomendaRepository.buscarPorIdComBloqueio(id)
+                .orElseThrow(() -> new EntityNotFoundException("Encomenda não encontrada"));
 
         validacaoService.validarEncomendaNaoFinalizada(encomenda);
+
+        if (pagamentoRepository.somarPagamentosAtivosPorEncomenda(id)
+                .compareTo(request.valorTotal()) > 0) {
+            throw new RegraNegocioException(
+                    "O valor da encomenda não pode ser menor que o total já pago.");
+        }
 
         encomenda.alterarDados(
                 request.descricao(),
