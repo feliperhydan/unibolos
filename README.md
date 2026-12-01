@@ -16,6 +16,25 @@ A proposta é reduzir problemas causados pelo controle manual de informações, 
 - Registro e controle de pagamentos.
 - Histórico de alterações de status das encomendas.
 
+## API de pagamentos
+
+Os pagamentos pertencem a uma encomenda e são registrados individualmente, permitindo pagamentos parciais. A data do pagamento é definida pelo servidor.
+
+- `POST /pagamentos`: registra um pagamento.
+- `GET /pagamentos`: lista pagamentos de forma paginada.
+- `GET /pagamentos/{id}`: consulta um pagamento.
+- `GET /pagamentos/encomenda/{idEncomenda}`: lista os pagamentos de uma encomenda.
+
+Exemplo de requisição:
+
+```json
+{
+  "id_encomenda": 1,
+  "valor": 90.00,
+  "formaPagamento": "PIX"
+}
+```
+
 ## Tecnologias utilizadas
 
 - Java 21
