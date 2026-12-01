@@ -9,6 +9,11 @@ public record PagamentoResponse(
         Long id_encomenda,
         BigDecimal valor,
         LocalDateTime dataPagamento,
-        FormaPagamento formaPagamento
+        FormaPagamento formaPagamento,
+        LocalDateTime estornadoEm
 ) {
+    public PagamentoResponse(Long id_pagamento, Long id_encomenda, BigDecimal valor,
+                             LocalDateTime dataPagamento, FormaPagamento formaPagamento) {
+        this(id_pagamento, id_encomenda, valor, dataPagamento, formaPagamento, null);
+    }
 }

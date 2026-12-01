@@ -19,7 +19,8 @@ public final class PagamentoMapper {
                 pagamento.getEncomenda().getId_encomenda(),
                 pagamento.getValor(),
                 pagamento.getDataPagamento(),
-                pagamento.getFormaPagamento()
+                pagamento.getFormaPagamento(),
+                pagamento.getEstornadoEm()
         );
     }
 }
