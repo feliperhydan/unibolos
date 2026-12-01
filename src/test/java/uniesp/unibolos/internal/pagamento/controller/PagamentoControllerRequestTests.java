@@ -38,7 +38,7 @@ class PagamentoControllerRequestTests {
 
     @Test
     void deveRegistrarPagamentoComRequisicaoValida() throws Exception {
-        PagamentoResponse response = pagamento(12L, 3L, FormaPagamento.PIX);
+        PagamentoResponse response = pagamento(FormaPagamento.PIX);
         when(pagamentoService.registrar(any(RegistrarPagamentoRequest.class))).thenReturn(response);
 
         mockMvc.perform(post("/pagamentos")
@@ -51,9 +51,8 @@ class PagamentoControllerRequestTests {
                                 }
                                 """))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id_pagamento").value(12))
-                .andExpect(jsonPath("$.id_encomenda").value(3))
                 .andExpect(jsonPath("$.valor").value(90.00))
+                .andExpect(jsonPath("$.dataPagamento").value("2026-11-30T10:00:00"))
                 .andExpect(jsonPath("$.formaPagamento").value("PIX"));
 
         verify(pagamentoService).registrar(any(RegistrarPagamentoRequest.class));
@@ -107,31 +106,29 @@ class PagamentoControllerRequestTests {
 
     @Test
     void deveConsultarPagamentoPorId() throws Exception {
-        when(pagamentoService.buscarPorId(12L)).thenReturn(pagamento(12L, 3L, FormaPagamento.PIX));
+        when(pagamentoService.buscarPorId(12L)).thenReturn(pagamento(FormaPagamento.PIX));
 
         mockMvc.perform(get("/pagamentos/12"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id_pagamento").value(12))
-                .andExpect(jsonPath("$.id_encomenda").value(3))
+                .andExpect(jsonPath("$.valor").value(90.00))
+                .andExpect(jsonPath("$.dataPagamento").value("2026-11-30T10:00:00"))
                 .andExpect(jsonPath("$.formaPagamento").value("PIX"));
     }
 
     @Test
     void deveListarPagamentosDeUmaEncomenda() throws Exception {
         when(pagamentoService.listarPorEncomenda(eq(3L), any()))
-                .thenReturn(new PageImpl<>(List.of(pagamento(12L, 3L, FormaPagamento.PIX)), PageRequest.of(0, 10), 1));
+                .thenReturn(new PageImpl<>(List.of(pagamento(FormaPagamento.PIX)), PageRequest.of(0, 10), 1));
 
         mockMvc.perform(get("/pagamentos/encomenda/3").param("page", "0").param("size", "10"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].id_pagamento").value(12))
-                .andExpect(jsonPath("$.content[0].id_encomenda").value(3))
+                .andExpect(jsonPath("$.content[0].valor").value(90.00))
+                .andExpect(jsonPath("$.content[0].formaPagamento").value("PIX"))
                 .andExpect(jsonPath("$.totalElements").value(1));
     }
 
-    private PagamentoResponse pagamento(Long idPagamento, Long idEncomenda, FormaPagamento formaPagamento) {
+    private PagamentoResponse pagamento(FormaPagamento formaPagamento) {
         return new PagamentoResponse(
-                idPagamento,
-                idEncomenda,
                 new BigDecimal("90.00"),
                 LocalDateTime.of(2026, 11, 30, 10, 0),
                 formaPagamento);
