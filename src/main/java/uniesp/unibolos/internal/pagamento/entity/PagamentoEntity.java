@@ -18,8 +18,8 @@ public class PagamentoEntity {
     private Long idPagamento;
 
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_encomenda")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "id_encomenda", nullable = false)
     private EncomendaEntity encomenda;
 
     @Column(nullable = false, precision = 10, scale = 2)
