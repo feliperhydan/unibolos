@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import uniesp.unibolos.internal.cliente.dto.AtualizarClienteRequest;
 import uniesp.unibolos.internal.cliente.dto.ClienteResumoResponse;
 import uniesp.unibolos.internal.cliente.dto.CriarClienteRequest;
 import uniesp.unibolos.internal.cliente.dto.CriarClienteResponse;
@@ -12,6 +13,7 @@ import uniesp.unibolos.internal.cliente.entity.ClienteEntity;
 import uniesp.unibolos.internal.cliente.mapper.ClienteMapper;
 import uniesp.unibolos.internal.cliente.repository.ClienteRepository;
 import uniesp.unibolos.shared.exception.RecursoNaoEncontradoException;
+import uniesp.unibolos.shared.exception.RegraNegocioException;
 
 @Service
 @RequiredArgsConstructor
@@ -27,17 +29,31 @@ public class ClienteService {
     }
 
     @Transactional
-    public void inativarCliente(Long id) {
-        ClienteEntity cliente = clienteRepository.findById(id).orElseThrow(() ->
-                new RecursoNaoEncontradoException("Cliente", id));
-        cliente.desativar();
+    public ClienteResumoResponse atualizarCliente(Long id, AtualizarClienteRequest request) {
+        ClienteEntity cliente = buscarEntidadePorId(id);
+
+        validarEmailDisponivel(request.email(), id);
+        validarTelefoneDisponivel(request.telefone(), id);
+
+        cliente.alterarNome(request.nome());
+        cliente.alterarEmail(request.email());
+        cliente.alterarTelefone(request.telefone());
+
+        return ClienteMapper.paraResumoResposta(cliente);
     }
 
     @Transactional
-    public void ativarCliente(Long id) {
-        ClienteEntity cliente = clienteRepository.findById(id).orElseThrow(() ->
-                new RecursoNaoEncontradoException("Cliente", id));
+    public ClienteResumoResponse inativarCliente(Long id) {
+        ClienteEntity cliente = buscarEntidadePorId(id);
+        cliente.desativar();
+        return ClienteMapper.paraResumoResposta(cliente);
+    }
+
+    @Transactional
+    public ClienteResumoResponse ativarCliente(Long id) {
+        ClienteEntity cliente = buscarEntidadePorId(id);
         cliente.ativar();
+        return ClienteMapper.paraResumoResposta(cliente);
     }
 
     @Transactional
@@ -50,5 +66,22 @@ public class ClienteService {
         ClienteEntity cliente = clienteRepository.findById(id)
                 .orElseThrow(() -> new ClienteNaoEncontradoException(id));
         return ClienteMapper.paraResumoResposta(cliente);
+    }
+
+    private ClienteEntity buscarEntidadePorId(Long id) {
+        return clienteRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente", id));
+    }
+
+    private void validarEmailDisponivel(String email, Long idCliente) {
+        if (clienteRepository.emailPertenceAOutroCliente(email, idCliente)) {
+            throw new RegraNegocioException("Já existe outro cliente cadastrado com este e-mail.");
+        }
+    }
+
+    private void validarTelefoneDisponivel(String telefone, Long idCliente) {
+        if (clienteRepository.telefonePertenceAOutroCliente(telefone, idCliente)) {
+            throw new RegraNegocioException("Já existe outro cliente cadastrado com este telefone.");
+        }
     }
 }
