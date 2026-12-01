@@ -46,7 +46,7 @@ public class EncomendaService {
 
         EncomendaEntity encomenda = new EncomendaEntity(
                 request.descricao(), request.quantidade(), request.valorTotal(),
-                request.dataEntrega(), request.observacoes());
+                request.dataEntrega(), StatusEncomenda.SOLICITADA, request.observacoes());
         encomenda.associarCliente(cliente);
         encomenda.associarFuncionario(funcionario);
         encomendaRepository.save(encomenda);

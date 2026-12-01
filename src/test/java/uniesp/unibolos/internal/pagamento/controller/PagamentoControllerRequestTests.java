@@ -6,6 +6,7 @@ import uniesp.unibolos.internal.pagamento.entity.FormaPagamento;
 import uniesp.unibolos.internal.pagamento.service.PagamentoService;
 import uniesp.unibolos.shared.exception.RecursoNaoEncontradoException;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -74,6 +75,26 @@ class PagamentoControllerRequestTests {
                 .andExpect(jsonPath("$.erros.id_encomenda").value("O ID da encomenda deve ser positivo"))
                 .andExpect(jsonPath("$.erros.valor").value("O valor do pagamento deve ser maior que zero"))
                 .andExpect(jsonPath("$.erros.formaPagamento").value("A forma de pagamento é obrigatória"));
+    }
+
+    @Test
+    void deveRetornar409QuandoHouverConflitoDeIntegridade() throws Exception {
+        when(pagamentoService.registrar(any(RegistrarPagamentoRequest.class)))
+                .thenThrow(new DataIntegrityViolationException("duplicate key"));
+
+        mockMvc.perform(post("/pagamentos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "id_encomenda": 3,
+                                  "valor": 90.00,
+                                  "formaPagamento": "PIX"
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Conflito de dados"))
+                .andExpect(jsonPath("$.detail").value(
+                        "Um registro com os dados informados já existe ou viola uma restrição de integridade."));
     }
 
     @Test

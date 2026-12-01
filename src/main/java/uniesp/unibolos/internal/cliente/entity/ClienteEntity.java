@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -40,7 +41,7 @@ public class ClienteEntity {
     private boolean ativo = true;
 
     @OneToMany(mappedBy = "cliente")
-    private List<EncomendaEntity> encomendas;
+    private List<EncomendaEntity> encomendas = new ArrayList<>();
 
     public ClienteEntity(String nome, String cpf, String telefone, String email, String endereco) {
         this.nome = nome;

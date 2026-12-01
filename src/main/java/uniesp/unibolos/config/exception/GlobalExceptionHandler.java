@@ -1,6 +1,8 @@
 package uniesp.unibolos.config.exception;
 
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -22,6 +24,28 @@ public class GlobalExceptionHandler {
     public ProblemDetail tratarClienteNaoEncontrado(ClienteNaoEncontradoException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
         problem.setTitle("Cliente não encontrado");
+        return problem;
+    }
+
+    @ExceptionHandler(EntityNotFoundException.class)
+    public ProblemDetail tratarEntidadeNaoEncontrada(
+            EntityNotFoundException exception,
+            HttpServletRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+        problem.setTitle("Recurso não encontrado");
+        problem.setInstance(URI.create(request.getRequestURI()));
+        return problem;
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail tratarConflitoDeIntegridade(
+            DataIntegrityViolationException exception,
+            HttpServletRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                "Um registro com os dados informados já existe ou viola uma restrição de integridade.");
+        problem.setTitle("Conflito de dados");
+        problem.setInstance(URI.create(request.getRequestURI()));
         return problem;
     }
 

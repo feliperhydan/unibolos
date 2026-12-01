@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -35,7 +36,7 @@ public class FuncionarioEntity {
     private LocalDateTime admitidoEm;
 
     @OneToMany(mappedBy = "funcionario")
-    private List<EncomendaEntity> encomendas;
+    private List<EncomendaEntity> encomendas = new ArrayList<>();
 
 
     public FuncionarioEntity(String nome, String cargo, String email, String telefone) {

@@ -23,6 +23,7 @@ public final class FuncionarioMapper {
     public static CriarFuncionarioResponse converterParaResposta(
             FuncionarioEntity funcionario) {
         return new CriarFuncionarioResponse(
+                funcionario.getIdFuncionario(),
                 funcionario.getNome(),
                 funcionario.getCargo(),
                 funcionario.isAtivo()

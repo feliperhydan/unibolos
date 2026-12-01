@@ -4,7 +4,7 @@ import jakarta.validation.constraints.*;
 import org.hibernate.validator.constraints.br.CPF;
 
 public record CriarClienteRequest(
-        @NotNull
+        @NotBlank
         String nome,
 
         @NotBlank
