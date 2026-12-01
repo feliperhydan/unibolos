@@ -51,6 +51,7 @@ class PagamentoControllerRequestTests {
                                 }
                                 """))
                 .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id_pagamento").value(12))
                 .andExpect(jsonPath("$.valor").value(90.00))
                 .andExpect(jsonPath("$.dataPagamento").value("2026-11-30T10:00:00"))
                 .andExpect(jsonPath("$.formaPagamento").value("PIX"));
@@ -110,6 +111,7 @@ class PagamentoControllerRequestTests {
 
         mockMvc.perform(get("/pagamentos/12"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id_pagamento").value(12))
                 .andExpect(jsonPath("$.valor").value(90.00))
                 .andExpect(jsonPath("$.dataPagamento").value("2026-11-30T10:00:00"))
                 .andExpect(jsonPath("$.formaPagamento").value("PIX"));
@@ -122,6 +124,7 @@ class PagamentoControllerRequestTests {
 
         mockMvc.perform(get("/pagamentos/encomenda/3").param("page", "0").param("size", "10"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id_pagamento").value(12))
                 .andExpect(jsonPath("$.content[0].valor").value(90.00))
                 .andExpect(jsonPath("$.content[0].formaPagamento").value("PIX"))
                 .andExpect(jsonPath("$.totalElements").value(1));
@@ -129,6 +132,7 @@ class PagamentoControllerRequestTests {
 
     private PagamentoResponse pagamento(FormaPagamento formaPagamento) {
         return new PagamentoResponse(
+                12L,
                 new BigDecimal("90.00"),
                 LocalDateTime.of(2026, 11, 30, 10, 0),
                 formaPagamento);
