@@ -1,88 +1,63 @@
-
 package uniesp.unibolos.internal.encomenda.controller;
 
-import uniesp.unibolos.internal.encomenda.dto.AtualizarEncomendaRequest;
-import uniesp.unibolos.internal.encomenda.dto.AtualizarStatusEncomendaRequest;
-import uniesp.unibolos.internal.encomenda.dto.CriarEncomendaRequest;
-import uniesp.unibolos.internal.encomenda.dto.EncomendaResumoResponse;
-import uniesp.unibolos.internal.encomenda.service.EncomendaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import uniesp.unibolos.internal.encomenda.dto.*;
+import uniesp.unibolos.internal.encomenda.service.EncomendaService;
 
 @RestController
-@RequestMapping("encomendas")
+@RequestMapping("/encomendas")
 @RequiredArgsConstructor
 public class EncomendaController {
 
     private final EncomendaService encomendaService;
 
     @PostMapping
-    public ResponseEntity<EncomendaResumoResponse> criar(
-            @Valid @RequestBody CriarEncomendaRequest request) {
+    public ResponseEntity<EncomendaResumoResponse> criar(@Valid @RequestBody CriarEncomendaRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(encomendaService.criarEncomenda(request));
+    }
 
-        EncomendaResumoResponse response = encomendaService.criarEncomenda(request);
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    @GetMapping
+    public ResponseEntity<Page<EncomendaResumoResponse>> listar(
+            @ModelAttribute EncomendaFiltro filtro,
+            @PageableDefault(size = 10, sort = "dataPedido", direction = Sort.Direction.DESC)
+            Pageable pageable) {
+        return ResponseEntity.ok(encomendaService.listar(filtro, pageable));
     }
 
     @GetMapping("/atrasadas")
     public ResponseEntity<Page<EncomendaResumoResponse>> listarAtrasadas(
             @PageableDefault(size = 10) Pageable pageable) {
-
-        Page<EncomendaResumoResponse> page = encomendaService.listarAtrasadas(pageable);
-
-        return ResponseEntity.ok(page);
+        return ResponseEntity.ok(encomendaService.listarAtrasadas(pageable));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<EncomendaResumoResponse> buscarPorId(@PathVariable Long id) {
-
-        EncomendaResumoResponse response = encomendaService.buscarEncomendaPorId(id);
-
-        return ResponseEntity.ok(response);
-    }
-
-    @GetMapping
-    public ResponseEntity<Page<EncomendaResumoResponse>> listarTodos(
-            @PageableDefault(size = 10) Pageable pageable) {
-
-        Page<EncomendaResumoResponse> page = encomendaService.listarTodos(pageable);
-
-        return ResponseEntity.ok(page);
+        return ResponseEntity.ok(encomendaService.buscarEncomendaPorId(id));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<EncomendaResumoResponse> atualizar(
-            @PathVariable Long id,
-            @Valid @RequestBody AtualizarEncomendaRequest request) {
-
-        EncomendaResumoResponse response = encomendaService.atualizarEncomenda(id, request);
-
-        return ResponseEntity.ok(response);
+            @PathVariable Long id, @Valid @RequestBody AtualizarEncomendaRequest request) {
+        return ResponseEntity.ok(encomendaService.atualizarEncomenda(id, request));
     }
 
     @PatchMapping("/{id}/status")
     public ResponseEntity<EncomendaResumoResponse> atualizarStatus(
-            @PathVariable Long id,
-            @Valid @RequestBody AtualizarStatusEncomendaRequest request) {
-
-        EncomendaResumoResponse response = encomendaService.atualizarStatus(id, request);
-
-        return ResponseEntity.ok(response);
+            @PathVariable Long id, @Valid @RequestBody AtualizarStatusEncomendaRequest request) {
+        return ResponseEntity.ok(encomendaService.atualizarStatus(id, request));
     }
 
     @PatchMapping("/{id}/cancelar")
-    public ResponseEntity<EncomendaResumoResponse> cancelar(@PathVariable Long id) {
-
-        EncomendaResumoResponse response = encomendaService.cancelarEncomenda(id);
-
-        return ResponseEntity.ok(response);
+    public ResponseEntity<EncomendaResumoResponse> cancelar(
+            @PathVariable Long id, @Valid @RequestBody CancelarEncomendaRequest request) {
+        return ResponseEntity.ok(encomendaService.cancelarEncomenda(id, request));
     }
-
 }

@@ -1,14 +1,12 @@
-
 package uniesp.unibolos.internal.encomenda.dto;
 
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import uniesp.unibolos.internal.encomenda.entity.StatusEncomenda;
 
 public record AtualizarStatusEncomendaRequest(
-
-        @NotBlank
-        @Size(max = 30)
-        String status
-
-) {
-}
+        @NotNull @Positive Long id_funcionario,
+        @NotNull StatusEncomenda status,
+        @Size(max = 1000) String motivo
+) {}

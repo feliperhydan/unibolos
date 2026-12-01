@@ -1,14 +1,13 @@
 package uniesp.unibolos.internal.historico.entity;
 
-
-import uniesp.unibolos.internal.encomenda.entity.EncomendaEntity;
-import uniesp.unibolos.internal.funcionario.entity.FuncionarioEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-
+import uniesp.unibolos.internal.encomenda.entity.EncomendaEntity;
+import uniesp.unibolos.internal.funcionario.entity.FuncionarioEntity;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Entity
 @Getter
@@ -17,8 +16,8 @@ import java.time.LocalDateTime;
 public class HistoricoEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long idHistorico;
-
+    @Column(name = "id_historico")
+    private Long id_historico;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "id_encomenda", nullable = false)
@@ -28,33 +27,36 @@ public class HistoricoEntity {
     @JoinColumn(name = "id_funcionario", nullable = false)
     private FuncionarioEntity funcionario;
 
-    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_operacao", nullable = false, length = 30)
+    private TipoOperacaoHistorico tipoOperacao;
+
+    @Column(name = "status_anterior", length = 30)
     private String statusAnterior;
 
-    @Column(nullable = false)
+    @Column(name = "status_novo", nullable = false, length = 30)
     private String statusNovo;
 
-    @Column(length = 300)
-    private String observacao;
-    
-    @Column(nullable = false)
-    private LocalDateTime registradoEm;
+    @Column(name = "registrado_em", nullable = false)
+    private LocalDateTime dataRegistro;
 
-    public HistoricoEntity(EncomendaEntity encomenda, FuncionarioEntity funcionario, String statusAnterior,
+    @Column(name = "observacao", columnDefinition = "TEXT")
+    private String observacao;
+
+    public HistoricoEntity(TipoOperacaoHistorico tipoOperacao, String statusAnterior,
                            String statusNovo, String observacao) {
-        this.encomenda = encomenda;
-        this.funcionario = funcionario;
+        this.tipoOperacao = Objects.requireNonNull(tipoOperacao);
         this.statusAnterior = statusAnterior;
         this.statusNovo = statusNovo;
         this.observacao = observacao;
-        this.registradoEm = LocalDateTime.now();
-    }
-    public void alterarStatus(String statusNovo)  {
-        this.statusNovo = statusNovo;
+        this.dataRegistro = LocalDateTime.now();
     }
 
     public void associarEncomenda(EncomendaEntity encomenda) {
-        this.encomenda = encomenda;
+        this.encomenda = Objects.requireNonNull(encomenda);
     }
 
+    public void associarFuncionario(FuncionarioEntity funcionario) {
+        this.funcionario = Objects.requireNonNull(funcionario);
+    }
 }

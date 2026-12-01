@@ -55,14 +55,15 @@ public class EncomendaEntity {
     @Column(nullable = false)
     private LocalDate dataEntrega;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
-    private String status;
+    private StatusEncomenda status;
 
     @Column(columnDefinition = "TEXT")
     private String observacoes;
 
     public EncomendaEntity(String descricao, int quantidade, BigDecimal valorTotal,
-                           LocalDate dataEntrega, String status, String observacoes) {
+                           LocalDate dataEntrega, StatusEncomenda status, String observacoes) {
         this.descricao = descricao;
         this.quantidade = quantidade;
         this.valorTotal = valorTotal;
@@ -71,6 +72,7 @@ public class EncomendaEntity {
         this.observacoes = observacoes;
         this.dataPedido = LocalDateTime.now();
     }
+
 
     public void associarCliente(ClienteEntity cliente) {
         this.cliente = cliente;
@@ -99,11 +101,11 @@ public class EncomendaEntity {
         this.observacoes = observacoes;
     }
 
-    public void alterarStatus(String status) {
+    public void alterarStatus(StatusEncomenda status) {
         this.status = status;
     }
 
     public void cancelar() {
-        this.status = "CANCELADA";
+        this.status = StatusEncomenda.CANCELADA;
     }
 }

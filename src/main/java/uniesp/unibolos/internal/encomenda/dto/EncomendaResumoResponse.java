@@ -1,12 +1,11 @@
-
 package uniesp.unibolos.internal.encomenda.dto;
 
+import uniesp.unibolos.internal.encomenda.entity.StatusEncomenda;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 public record EncomendaResumoResponse(
-
         Long id_encomenda,
         Long id_cliente,
         Long id_funcionario,
@@ -15,8 +14,6 @@ public record EncomendaResumoResponse(
         BigDecimal valorTotal,
         LocalDateTime dataPedido,
         LocalDate dataEntrega,
-        String status,
+        StatusEncomenda status,
         String observacoes
-
-) {
-}
+) {}

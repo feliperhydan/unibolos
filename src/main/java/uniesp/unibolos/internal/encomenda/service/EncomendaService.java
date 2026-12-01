@@ -1,28 +1,30 @@
-
 package uniesp.unibolos.internal.encomenda.service;
 
-import uniesp.unibolos.internal.encomenda.dto.AtualizarEncomendaRequest;
-import uniesp.unibolos.internal.encomenda.dto.AtualizarStatusEncomendaRequest;
-import uniesp.unibolos.internal.encomenda.dto.CriarEncomendaRequest;
-import uniesp.unibolos.internal.encomenda.dto.EncomendaResumoResponse;
-import uniesp.unibolos.internal.encomenda.entity.EncomendaEntity;
-import uniesp.unibolos.internal.encomenda.mapper.EncomendaMapper;
-import uniesp.unibolos.internal.encomenda.repository.EncomendaRepository;
-import uniesp.unibolos.internal.cliente.repository.ClienteRepository;
-import uniesp.unibolos.internal.funcionario.repository.FuncionarioRepository;
-import uniesp.unibolos.internal.pagamento.repository.PagamentoRepository;
-import uniesp.unibolos.internal.cliente.entity.ClienteEntity;
-import uniesp.unibolos.internal.funcionario.entity.FuncionarioEntity;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import uniesp.unibolos.internal.cliente.entity.ClienteEntity;
+import uniesp.unibolos.internal.cliente.repository.ClienteRepository;
+import uniesp.unibolos.internal.encomenda.dto.*;
+import uniesp.unibolos.internal.encomenda.entity.EncomendaEntity;
+import uniesp.unibolos.internal.encomenda.entity.StatusEncomenda;
+import uniesp.unibolos.internal.encomenda.mapper.EncomendaMapper;
+import uniesp.unibolos.internal.encomenda.repository.EncomendaRepository;
+import uniesp.unibolos.internal.encomenda.specification.EncomendaSpecs;
+import uniesp.unibolos.internal.funcionario.entity.FuncionarioEntity;
+import uniesp.unibolos.internal.funcionario.repository.FuncionarioRepository;
+import uniesp.unibolos.internal.historico.entity.TipoOperacaoHistorico;
+import uniesp.unibolos.internal.historico.service.HistoricoService;
+import uniesp.unibolos.internal.pagamento.repository.PagamentoRepository;
 import uniesp.unibolos.shared.exception.RegraNegocioException;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -34,58 +36,44 @@ public class EncomendaService {
     private final PagamentoRepository pagamentoRepository;
     private final EncomendaValidacaoService validacaoService;
     private final EncomendaMapper encomendaMapper;
+    private final HistoricoService historicoService;
 
     @Transactional
     public EncomendaResumoResponse criarEncomenda(CriarEncomendaRequest request) {
-
-        String status = validacaoService.validarStatus(request.status());
-
         ClienteEntity cliente = clienteRepository.findById(request.id_cliente())
                 .orElseThrow(() -> new EntityNotFoundException("Cliente não encontrado"));
-
-        FuncionarioEntity funcionario = funcionarioRepository.findById(request.id_funcionario())
-                .orElseThrow(() -> new EntityNotFoundException("Funcionário não encontrado"));
+        FuncionarioEntity funcionario = buscarFuncionario(request.id_funcionario());
 
         EncomendaEntity encomenda = new EncomendaEntity(
-                request.descricao(),
-                request.quantidade(),
-                request.valorTotal(),
-                request.dataEntrega(),
-                status,
-                request.observacoes()
-        );
-
+                request.descricao(), request.quantidade(), request.valorTotal(),
+                request.dataEntrega(), request.observacoes());
         encomenda.associarCliente(cliente);
         encomenda.associarFuncionario(funcionario);
-
         encomendaRepository.save(encomenda);
+
+        historicoService.registrar(encomenda, funcionario, TipoOperacaoHistorico.CRIACAO,
+                null, encomenda.getStatus().name(), "Encomenda criada");
 
         return encomendaMapper.converterParaResponse(encomenda);
     }
 
     @Transactional(readOnly = true)
     public EncomendaResumoResponse buscarEncomendaPorId(Long id) {
-
-        EncomendaEntity encomenda = buscarPorId(id);
-
-        return encomendaMapper.converterParaResponse(encomenda);
+        return encomendaMapper.converterParaResponse(buscarPorId(id));
     }
 
     @Transactional(readOnly = true)
-    public Page<EncomendaResumoResponse> listarTodos(Pageable pageable) {
-
-        return encomendaRepository.findAll(pageable)
+    public Page<EncomendaResumoResponse> listar(EncomendaFiltro filtro, Pageable pageable) {
+        validarPeriodo(filtro);
+        return encomendaRepository.findAll(EncomendaSpecs.comFiltro(filtro), pageable)
                 .map(encomendaMapper::converterParaResponse);
     }
 
     @Transactional
-    public EncomendaResumoResponse atualizarEncomenda(
-            Long id, AtualizarEncomendaRequest request) {
-
-        EncomendaEntity encomenda = encomendaRepository.buscarPorIdComBloqueio(id)
-                .orElseThrow(() -> new EntityNotFoundException("Encomenda não encontrada"));
-
+    public EncomendaResumoResponse atualizarEncomenda(Long id, AtualizarEncomendaRequest request) {
+        EncomendaEntity encomenda = buscarPorIdComBloqueio(id);
         validacaoService.validarEncomendaNaoFinalizada(encomenda);
+        FuncionarioEntity responsavel = buscarFuncionario(request.id_funcionario());
 
         if (pagamentoRepository.somarPagamentosAtivosPorEncomenda(id)
                 .compareTo(request.valorTotal()) > 0) {
@@ -93,57 +81,104 @@ public class EncomendaService {
                     "O valor da encomenda não pode ser menor que o total já pago.");
         }
 
-        encomenda.alterarDados(
-                request.descricao(),
-                request.quantidade(),
-                request.valorTotal(),
-                request.dataEntrega(),
-                request.observacoes()
-        );
+        String observacao = montarObservacaoEdicao(encomenda, request);
+        String statusAtual = encomenda.getStatus().name();
+
+        encomenda.alterarDados(request.descricao(), request.quantidade(), request.valorTotal(),
+                request.dataEntrega(), request.observacoes());
+
+        historicoService.registrar(encomenda, responsavel, TipoOperacaoHistorico.EDICAO,
+                statusAtual, statusAtual, observacao);
 
         return encomendaMapper.converterParaResponse(encomenda);
     }
 
     @Transactional
-    public EncomendaResumoResponse atualizarStatus(
-            Long id, AtualizarStatusEncomendaRequest request) {
-
-        EncomendaEntity encomenda = buscarPorId(id);
-
+    public EncomendaResumoResponse atualizarStatus(Long id, AtualizarStatusEncomendaRequest request) {
+        EncomendaEntity encomenda = buscarPorIdComBloqueio(id);
         validacaoService.validarEncomendaNaoFinalizada(encomenda);
 
-        String status = validacaoService.validarStatus(request.status());
+        StatusEncomenda statusAnterior = encomenda.getStatus();
+        StatusEncomenda novoStatus = request.status();
+        validacaoService.validarTransicao(statusAnterior, novoStatus);
+        FuncionarioEntity responsavel = buscarFuncionario(request.id_funcionario());
 
-        encomenda.alterarStatus(status);
+        encomenda.alterarStatus(novoStatus);
+        TipoOperacaoHistorico tipo = novoStatus == StatusEncomenda.CANCELADA
+                ? TipoOperacaoHistorico.CANCELAMENTO : TipoOperacaoHistorico.MUDANCA_STATUS;
+
+        historicoService.registrar(encomenda, responsavel, tipo,
+                statusAnterior.name(), novoStatus.name(), request.motivo());
 
         return encomendaMapper.converterParaResponse(encomenda);
     }
 
     @Transactional
-    public EncomendaResumoResponse cancelarEncomenda(Long id) {
-
-        EncomendaEntity encomenda = buscarPorId(id);
-
+    public EncomendaResumoResponse cancelarEncomenda(Long id, CancelarEncomendaRequest request) {
+        EncomendaEntity encomenda = buscarPorIdComBloqueio(id);
         validacaoService.validarEncomendaNaoFinalizada(encomenda);
 
+        StatusEncomenda statusAnterior = encomenda.getStatus();
+        FuncionarioEntity responsavel = buscarFuncionario(request.id_funcionario());
         encomenda.cancelar();
+
+        historicoService.registrar(encomenda, responsavel, TipoOperacaoHistorico.CANCELAMENTO,
+                statusAnterior.name(), StatusEncomenda.CANCELADA.name(), request.motivo());
 
         return encomendaMapper.converterParaResponse(encomenda);
     }
 
     @Transactional(readOnly = true)
     public Page<EncomendaResumoResponse> listarAtrasadas(Pageable pageable) {
-
         return encomendaRepository.findByDataEntregaBeforeAndStatusNotIn(
-                LocalDate.now(),
-                List.of("ENTREGUE", "CANCELADA"),
-                pageable
-        ).map(encomendaMapper::converterParaResponse);
+                        LocalDate.now(), List.of(StatusEncomenda.ENTREGUE, StatusEncomenda.CANCELADA), pageable)
+                .map(encomendaMapper::converterParaResponse);
     }
 
     private EncomendaEntity buscarPorId(Long id) {
-
         return encomendaRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Encomenda não encontrada"));
+    }
+
+    private EncomendaEntity buscarPorIdComBloqueio(Long id) {
+        return encomendaRepository.buscarPorIdComBloqueio(id)
+                .orElseThrow(() -> new EntityNotFoundException("Encomenda não encontrada"));
+    }
+
+    private FuncionarioEntity buscarFuncionario(Long id) {
+        return funcionarioRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Funcionário não encontrado"));
+    }
+
+    private void validarPeriodo(EncomendaFiltro filtro) {
+        if (filtro.dataInicio() != null && filtro.dataFim() != null
+                && filtro.dataInicio().isAfter(filtro.dataFim())) {
+            throw new RegraNegocioException(
+                    "A data inicial não pode ser posterior à data final.");
+        }
+        if (filtro.idCliente() != null && filtro.idCliente() <= 0) {
+            throw new RegraNegocioException("O identificador do cliente deve ser positivo.");
+        }
+    }
+
+    private String montarObservacaoEdicao(EncomendaEntity atual, AtualizarEncomendaRequest novo) {
+        List<String> alteracoes = new ArrayList<>();
+        if (!Objects.equals(atual.getDescricao(), novo.descricao())) alteracoes.add("descricao");
+        if (atual.getQuantidade() != novo.quantidade()) {
+            alteracoes.add("quantidade (" + atual.getQuantidade() + " -> " + novo.quantidade() + ")");
+        }
+        if (atual.getValorTotal().compareTo(novo.valorTotal()) != 0) {
+            alteracoes.add("valorTotal (" + atual.getValorTotal() + " -> " + novo.valorTotal() + ")");
+        }
+        if (!Objects.equals(atual.getDataEntrega(), novo.dataEntrega())) {
+            alteracoes.add("dataEntrega (" + atual.getDataEntrega() + " -> " + novo.dataEntrega() + ")");
+        }
+        if (!Objects.equals(atual.getObservacoes(), novo.observacoes())) alteracoes.add("observacoes");
+
+        String resumo = alteracoes.isEmpty()
+                ? "Nenhum campo alterado"
+                : "Campos alterados: " + String.join(", ", alteracoes);
+        return novo.motivo() == null || novo.motivo().isBlank()
+                ? resumo : resumo + ". Motivo: " + novo.motivo().trim();
     }
 }
