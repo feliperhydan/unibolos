@@ -10,7 +10,7 @@ public final class PagamentoMapper {
     }
 
     public static PagamentoEntity paraEntidade(RegistrarPagamentoRequest request) {
-        return new PagamentoEntity(request.valor(), request.formaPagamento().trim());
+        return new PagamentoEntity(request.valor(), request.formaPagamento());
     }
 
     public static PagamentoResponse paraResposta(PagamentoEntity pagamento) {

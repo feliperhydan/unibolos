@@ -2,6 +2,7 @@ package uniesp.unibolos.internal.pagamento.controller;
 
 import uniesp.unibolos.internal.pagamento.dto.PagamentoResponse;
 import uniesp.unibolos.internal.pagamento.dto.RegistrarPagamentoRequest;
+import uniesp.unibolos.internal.pagamento.entity.FormaPagamento;
 import uniesp.unibolos.internal.pagamento.service.PagamentoService;
 import uniesp.unibolos.shared.exception.RecursoNaoEncontradoException;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,7 @@ class PagamentoControllerRequestTests {
 
     @Test
     void deveRegistrarPagamentoComRequisicaoValida() throws Exception {
-        PagamentoResponse response = pagamento(12L, 3L, "PIX");
+        PagamentoResponse response = pagamento(12L, 3L, FormaPagamento.PIX);
         when(pagamentoService.registrar(any(RegistrarPagamentoRequest.class))).thenReturn(response);
 
         mockMvc.perform(post("/pagamentos")
@@ -65,8 +66,7 @@ class PagamentoControllerRequestTests {
                         .content("""
                                 {
                                   "id_encomenda": 0,
-                                  "valor": 0,
-                                  "formaPagamento": ""
+                                  "valor": 0
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
@@ -74,6 +74,23 @@ class PagamentoControllerRequestTests {
                 .andExpect(jsonPath("$.erros.id_encomenda").value("O ID da encomenda deve ser positivo"))
                 .andExpect(jsonPath("$.erros.valor").value("O valor do pagamento deve ser maior que zero"))
                 .andExpect(jsonPath("$.erros.formaPagamento").value("A forma de pagamento é obrigatória"));
+    }
+
+    @Test
+    void deveRetornar400QuandoFormaPagamentoNaoPertenceAoEnum() throws Exception {
+        mockMvc.perform(post("/pagamentos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "id_encomenda": 3,
+                                  "valor": 90.00,
+                                  "formaPagamento": "CREDITO_LOJA"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Dados de requisição inválidos"))
+                .andExpect(jsonPath("$.detail").value(
+                        "Verifique os tipos, formatos e valores informados no corpo da requisição."));
     }
 
     @Test
@@ -90,7 +107,7 @@ class PagamentoControllerRequestTests {
 
     @Test
     void deveConsultarPagamentoPorId() throws Exception {
-        when(pagamentoService.buscarPorId(12L)).thenReturn(pagamento(12L, 3L, "PIX"));
+        when(pagamentoService.buscarPorId(12L)).thenReturn(pagamento(12L, 3L, FormaPagamento.PIX));
 
         mockMvc.perform(get("/pagamentos/12"))
                 .andExpect(status().isOk())
@@ -102,7 +119,7 @@ class PagamentoControllerRequestTests {
     @Test
     void deveListarPagamentosDeUmaEncomenda() throws Exception {
         when(pagamentoService.listarPorEncomenda(eq(3L), any()))
-                .thenReturn(new PageImpl<>(List.of(pagamento(12L, 3L, "PIX")), PageRequest.of(0, 10), 1));
+                .thenReturn(new PageImpl<>(List.of(pagamento(12L, 3L, FormaPagamento.PIX)), PageRequest.of(0, 10), 1));
 
         mockMvc.perform(get("/pagamentos/encomenda/3").param("page", "0").param("size", "10"))
                 .andExpect(status().isOk())
@@ -111,7 +128,7 @@ class PagamentoControllerRequestTests {
                 .andExpect(jsonPath("$.totalElements").value(1));
     }
 
-    private PagamentoResponse pagamento(Long idPagamento, Long idEncomenda, String formaPagamento) {
+    private PagamentoResponse pagamento(Long idPagamento, Long idEncomenda, FormaPagamento formaPagamento) {
         return new PagamentoResponse(
                 idPagamento,
                 idEncomenda,

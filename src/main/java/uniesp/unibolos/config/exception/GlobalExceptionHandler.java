@@ -3,6 +3,7 @@ package uniesp.unibolos.config.exception;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -58,6 +59,18 @@ public class GlobalExceptionHandler {
         exception.getBindingResult().getFieldErrors().forEach(error ->
                 erros.put(error.getField(), error.getDefaultMessage()));
         problem.setProperty("erros", erros);
+        return problem;
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ProblemDetail tratarCorpoRequisicaoInvalido(
+            HttpMessageNotReadableException exception,
+            HttpServletRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST,
+                "Verifique os tipos, formatos e valores informados no corpo da requisição.");
+        problem.setTitle("Dados de requisição inválidos");
+        problem.setInstance(URI.create(request.getRequestURI()));
         return problem;
     }
 }

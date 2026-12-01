@@ -16,7 +16,6 @@ A proposta é reduzir problemas causados pelo controle manual de informações, 
 - Registro e controle de pagamentos.
 - Histórico de alterações de status das encomendas.
 
-
 ## Tecnologias utilizadas
 
 - Java 21
