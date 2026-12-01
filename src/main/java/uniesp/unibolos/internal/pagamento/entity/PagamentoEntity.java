@@ -28,10 +28,11 @@ public class PagamentoEntity {
     @Column(nullable = false)
     private LocalDateTime dataPagamento;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
-    private String formaPagamento;
+    private FormaPagamento formaPagamento;
 
-    public PagamentoEntity(BigDecimal valor, String formaPagamento) {
+    public PagamentoEntity(BigDecimal valor, FormaPagamento formaPagamento) {
         this.valor = valor;
         this.formaPagamento = formaPagamento;
         this.dataPagamento = LocalDateTime.now();
