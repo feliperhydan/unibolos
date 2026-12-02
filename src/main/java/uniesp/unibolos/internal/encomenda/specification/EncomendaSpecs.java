@@ -5,7 +5,7 @@ import org.springframework.data.jpa.domain.Specification;
 import uniesp.unibolos.internal.encomenda.dto.EncomendaFiltro;
 import uniesp.unibolos.internal.encomenda.dto.EncomendaFiltro.TipoData;
 import uniesp.unibolos.internal.encomenda.entity.EncomendaEntity;
-import uniesp.unibolos.internal.encomenda.entity.StatusEncomenda;
+
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
