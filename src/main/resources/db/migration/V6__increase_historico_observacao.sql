@@ -1,0 +1,2 @@
+ALTER TABLE historicos
+    ALTER COLUMN observacao TYPE VARCHAR(1000);

@@ -1,6 +1,5 @@
 package uniesp.unibolos.internal.encomenda.service;
 
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -20,6 +19,7 @@ import uniesp.unibolos.internal.historico.entity.TipoOperacaoHistorico;
 import uniesp.unibolos.internal.historico.service.HistoricoService;
 import uniesp.unibolos.internal.pagamento.repository.PagamentoRepository;
 import uniesp.unibolos.shared.exception.RegraNegocioException;
+import uniesp.unibolos.shared.exception.RecursoNaoEncontradoException;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -29,6 +29,8 @@ import java.util.Objects;
 @Service
 @RequiredArgsConstructor
 public class EncomendaService {
+
+    private static final int TAMANHO_MAXIMO_OBSERVACAO_HISTORICO = 1000;
 
     private final EncomendaRepository encomendaRepository;
     private final ClienteRepository clienteRepository;
@@ -41,7 +43,10 @@ public class EncomendaService {
     @Transactional
     public EncomendaResumoResponse criarEncomenda(CriarEncomendaRequest request) {
         ClienteEntity cliente = clienteRepository.findById(request.id_cliente())
-                .orElseThrow(() -> new EntityNotFoundException("Cliente não encontrado"));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente", request.id_cliente()));
+        if (!cliente.isAtivo()) {
+            throw new RegraNegocioException("Cliente inativo não pode ser associado a uma nova encomenda.");
+        }
         FuncionarioEntity funcionario = buscarFuncionario(request.id_funcionario());
 
         EncomendaEntity encomenda = new EncomendaEntity(
@@ -137,17 +142,17 @@ public class EncomendaService {
 
     private EncomendaEntity buscarPorId(Long id) {
         return encomendaRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Encomenda não encontrada"));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Encomenda", id));
     }
 
     private EncomendaEntity buscarPorIdComBloqueio(Long id) {
         return encomendaRepository.buscarPorIdComBloqueio(id)
-                .orElseThrow(() -> new EntityNotFoundException("Encomenda não encontrada"));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Encomenda", id));
     }
 
     private FuncionarioEntity buscarFuncionario(Long id) {
         return funcionarioRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Funcionário não encontrado"));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Funcionário", id));
     }
 
     private void validarPeriodo(EncomendaFiltro filtro) {
@@ -178,7 +183,24 @@ public class EncomendaService {
         String resumo = alteracoes.isEmpty()
                 ? "Nenhum campo alterado"
                 : "Campos alterados: " + String.join(", ", alteracoes);
-        return novo.motivo() == null || novo.motivo().isBlank()
-                ? resumo : resumo + ". Motivo: " + novo.motivo().trim();
+        if (novo.motivo() == null || novo.motivo().isBlank()) {
+            return limitarObservacao(resumo);
+        }
+
+        String motivo = novo.motivo().trim();
+        if (motivo.length() >= TAMANHO_MAXIMO_OBSERVACAO_HISTORICO) {
+            return motivo;
+        }
+        String sufixo = ". Motivo: " + motivo;
+        if (sufixo.length() >= TAMANHO_MAXIMO_OBSERVACAO_HISTORICO) {
+            return motivo;
+        }
+        int tamanhoResumo = TAMANHO_MAXIMO_OBSERVACAO_HISTORICO - sufixo.length();
+        return limitarObservacao(resumo.substring(0, Math.min(resumo.length(), tamanhoResumo)) + sufixo);
+    }
+
+    private String limitarObservacao(String observacao) {
+        return observacao.length() <= TAMANHO_MAXIMO_OBSERVACAO_HISTORICO
+                ? observacao : observacao.substring(0, TAMANHO_MAXIMO_OBSERVACAO_HISTORICO);
     }
 }

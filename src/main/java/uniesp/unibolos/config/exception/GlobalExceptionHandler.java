@@ -1,6 +1,5 @@
 package uniesp.unibolos.config.exception;
 
-import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -9,7 +8,6 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import uniesp.unibolos.internal.cliente.service.ClienteNaoEncontradoException;
 import uniesp.unibolos.shared.exception.RecursoNaoEncontradoException;
 import uniesp.unibolos.shared.exception.RegraNegocioException;
 
@@ -19,23 +17,6 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-
-    @ExceptionHandler(ClienteNaoEncontradoException.class)
-    public ProblemDetail tratarClienteNaoEncontrado(ClienteNaoEncontradoException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
-        problem.setTitle("Cliente não encontrado");
-        return problem;
-    }
-
-    @ExceptionHandler(EntityNotFoundException.class)
-    public ProblemDetail tratarEntidadeNaoEncontrada(
-            EntityNotFoundException exception,
-            HttpServletRequest request) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
-        problem.setTitle("Recurso não encontrado");
-        problem.setInstance(URI.create(request.getRequestURI()));
-        return problem;
-    }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ProblemDetail tratarConflitoDeIntegridade(

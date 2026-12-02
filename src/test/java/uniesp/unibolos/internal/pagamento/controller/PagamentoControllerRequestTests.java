@@ -24,6 +24,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -55,7 +56,9 @@ class PagamentoControllerRequestTests {
                 .andExpect(jsonPath("$.id_pagamento").value(12))
                 .andExpect(jsonPath("$.valor").value(90.00))
                 .andExpect(jsonPath("$.dataPagamento").value("2026-11-30T10:00:00"))
-                .andExpect(jsonPath("$.formaPagamento").value("PIX"));
+                .andExpect(jsonPath("$.formaPagamento").value("PIX"))
+                .andExpect(jsonPath("$.estornado").value(false))
+                .andExpect(jsonPath("$.estornadoEm").value(org.hamcrest.Matchers.nullValue()));
 
         verify(pagamentoService).registrar(any(RegistrarPagamentoRequest.class));
     }
@@ -135,7 +138,22 @@ class PagamentoControllerRequestTests {
                 .andExpect(jsonPath("$.id_pagamento").value(12))
                 .andExpect(jsonPath("$.valor").value(90.00))
                 .andExpect(jsonPath("$.dataPagamento").value("2026-11-30T10:00:00"))
-                .andExpect(jsonPath("$.formaPagamento").value("PIX"));
+                .andExpect(jsonPath("$.formaPagamento").value("PIX"))
+                .andExpect(jsonPath("$.estornado").value(false))
+                .andExpect(jsonPath("$.estornadoEm").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    @Test
+    void deveInformarDataEEstadoDoEstorno() throws Exception {
+        LocalDateTime estornadoEm = LocalDateTime.of(2026, 12, 2, 16, 55, 5, 701000000);
+        when(pagamentoService.estornar(12L)).thenReturn(new PagamentoResponse(
+                12L, new BigDecimal("90.00"), LocalDateTime.of(2026, 11, 30, 10, 0),
+                FormaPagamento.PIX, true, estornadoEm));
+
+        mockMvc.perform(patch("/pagamentos/12/estorno"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estornado").value(true))
+                .andExpect(jsonPath("$.estornadoEm").value("2026-12-02T16:55:05.701"));
     }
 
     @Test
@@ -156,6 +174,8 @@ class PagamentoControllerRequestTests {
                 12L,
                 new BigDecimal("90.00"),
                 LocalDateTime.of(2026, 11, 30, 10, 0),
-                formaPagamento);
+                formaPagamento,
+                false,
+                null);
     }
 }

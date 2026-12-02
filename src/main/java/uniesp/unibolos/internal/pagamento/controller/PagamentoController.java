@@ -73,11 +73,4 @@ public class PagamentoController {
         return ResponseEntity.ok(pagamentoService.resumoPorEncomenda(idEncomenda));
     }
 
-    @GetMapping("/encomendas/{idEncomenda}/pagamentos")
-    public ResponseEntity<Page<PagamentoResponse>> listarPagamentosDaEncomenda(
-            @PathVariable Long idEncomenda,
-            @PageableDefault(size = 10, sort = "dataPagamento", direction = Sort.Direction.DESC)
-            Pageable pageable) {
-        return ResponseEntity.ok(pagamentoService.listarPorEncomenda(idEncomenda, pageable));
-    }
 }

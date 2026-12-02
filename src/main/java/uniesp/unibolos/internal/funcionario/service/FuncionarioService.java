@@ -1,8 +1,8 @@
 package uniesp.unibolos.internal.funcionario.service;
 
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import uniesp.unibolos.internal.funcionario.dto.CriarFuncionarioRequest;
 import uniesp.unibolos.internal.funcionario.dto.CriarFuncionarioResponse;
 import uniesp.unibolos.internal.funcionario.entity.FuncionarioEntity;

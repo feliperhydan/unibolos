@@ -1,10 +1,10 @@
 package uniesp.unibolos.internal.cliente.service;
 
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import uniesp.unibolos.internal.cliente.dto.AtualizarClienteRequest;
 import uniesp.unibolos.internal.cliente.dto.ClienteResumoResponse;
 import uniesp.unibolos.internal.cliente.dto.CriarClienteRequest;
@@ -56,15 +56,15 @@ public class ClienteService {
         return ClienteMapper.paraResumoResposta(cliente);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public Page<ClienteResumoResponse> listarClientes(Pageable pageable) {
         return clienteRepository.findAllByAtivoTrue(pageable).map(ClienteMapper::paraResumoResposta);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public ClienteResumoResponse buscarPorId(Long id) {
         ClienteEntity cliente = clienteRepository.findById(id)
-                .orElseThrow(() -> new ClienteNaoEncontradoException(id));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente", id));
         return ClienteMapper.paraResumoResposta(cliente);
     }
 

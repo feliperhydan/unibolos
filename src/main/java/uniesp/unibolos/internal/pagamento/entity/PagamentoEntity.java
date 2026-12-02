@@ -7,6 +7,7 @@ import uniesp.unibolos.shared.exception.RegraNegocioException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 
 @Entity
 @Getter
@@ -43,7 +44,7 @@ public class PagamentoEntity {
         }
         this.valor = valor;
         this.formaPagamento = formaPagamento;
-        this.dataPagamento = LocalDateTime.now();
+        this.dataPagamento = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
     }
 
     public void corrigir(BigDecimal valor, FormaPagamento formaPagamento) {
@@ -58,7 +59,7 @@ public class PagamentoEntity {
 
     public void estornar() {
         validarAtivo();
-        this.estornadoEm = LocalDateTime.now();
+        this.estornadoEm = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
     }
 
     public boolean isEstornado() {

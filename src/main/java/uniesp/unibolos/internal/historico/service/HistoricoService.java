@@ -1,6 +1,5 @@
 package uniesp.unibolos.internal.historico.service;
 
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -15,6 +14,7 @@ import uniesp.unibolos.internal.historico.entity.HistoricoEntity;
 import uniesp.unibolos.internal.historico.entity.TipoOperacaoHistorico;
 import uniesp.unibolos.internal.historico.mapper.HistoricoMapper;
 import uniesp.unibolos.internal.historico.repository.HistoricoRepository;
+import uniesp.unibolos.shared.exception.RecursoNaoEncontradoException;
 
 @Service
 @RequiredArgsConstructor
@@ -36,7 +36,7 @@ public class HistoricoService {
     @Transactional(readOnly = true)
     public Page<HistoricoResponse> listarPorEncomenda(Long idEncomenda, Pageable pageable) {
         if (!encomendaRepository.existsById(idEncomenda)) {
-            throw new EntityNotFoundException("Encomenda não encontrada");
+            throw new RecursoNaoEncontradoException("Encomenda", idEncomenda);
         }
         return historicoRepository.buscarPorEncomenda(idEncomenda, pageable)
                 .map(historicoMapper::converterParaResponse);

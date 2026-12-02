@@ -9,6 +9,8 @@ public record PagamentoResponse(
         @JsonProperty("id_pagamento") Long idPagamento,
         BigDecimal valor,
         LocalDateTime dataPagamento,
-        FormaPagamento formaPagamento
+        FormaPagamento formaPagamento,
+        boolean estornado,
+        LocalDateTime estornadoEm
 ) {
 }

@@ -40,7 +40,7 @@ public class HistoricoEntity {
     @Column(name = "registrado_em", nullable = false)
     private LocalDateTime dataRegistro;
 
-    @Column(name = "observacao", columnDefinition = "TEXT")
+    @Column(name = "observacao", length = 1000)
     private String observacao;
 
     public HistoricoEntity(TipoOperacaoHistorico tipoOperacao, String statusAnterior,
