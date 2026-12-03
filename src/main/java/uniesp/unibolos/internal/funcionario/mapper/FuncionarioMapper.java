@@ -3,6 +3,7 @@ package uniesp.unibolos.internal.funcionario.mapper;
 
 import uniesp.unibolos.internal.funcionario.dto.CriarFuncionarioRequest;
 import uniesp.unibolos.internal.funcionario.dto.CriarFuncionarioResponse;
+import uniesp.unibolos.internal.funcionario.dto.FuncionarioResumoResponse;
 import uniesp.unibolos.internal.funcionario.entity.FuncionarioEntity;
 
 public final class FuncionarioMapper {
@@ -27,6 +28,18 @@ public final class FuncionarioMapper {
                 funcionario.getNome(),
                 funcionario.getCargo(),
                 funcionario.isAtivo()
+        );
+    }
+
+    public static FuncionarioResumoResponse paraResumoResposta(FuncionarioEntity funcionario) {
+        return new FuncionarioResumoResponse(
+                funcionario.getIdFuncionario(),
+                funcionario.getNome(),
+                funcionario.getCargo(),
+                funcionario.getEmail(),
+                funcionario.getTelefone(),
+                funcionario.isAtivo(),
+                funcionario.getAdmitidoEm()
         );
     }
 }

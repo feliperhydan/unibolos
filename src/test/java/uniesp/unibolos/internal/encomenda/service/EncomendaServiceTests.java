@@ -95,6 +95,41 @@ class EncomendaServiceTests {
     }
 
     @Test
+    void naoDeveEntregarEncomendaComSaldoPendente() {
+        EncomendaEntity encomenda = encomenda(StatusEncomenda.EM_PRODUCAO);
+        when(encomendaRepository.buscarPorIdComBloqueio(10L)).thenReturn(Optional.of(encomenda));
+        when(pagamentoRepository.somarPagamentosAtivosPorEncomenda(10L))
+                .thenReturn(new BigDecimal("249.99"));
+
+        assertThatThrownBy(() -> encomendaService.atualizarStatus(10L,
+                new AtualizarStatusEncomendaRequest(2L, StatusEncomenda.ENTREGUE, "Entrega")))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessageContaining("Saldo pendente: 0.01");
+
+        assertThat(encomenda.getStatus()).isEqualTo(StatusEncomenda.EM_PRODUCAO);
+        verify(funcionarioRepository, never()).findById(2L);
+        verify(historicoService, never()).registrar(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void deveEntregarEncomendaQuandoTotalEstiverPago() {
+        EncomendaEntity encomenda = encomenda(StatusEncomenda.EM_PRODUCAO);
+        FuncionarioEntity funcionario = funcionario();
+        when(encomendaRepository.buscarPorIdComBloqueio(10L)).thenReturn(Optional.of(encomenda));
+        when(pagamentoRepository.somarPagamentosAtivosPorEncomenda(10L))
+                .thenReturn(new BigDecimal("250.00"));
+        when(funcionarioRepository.findById(2L)).thenReturn(Optional.of(funcionario));
+        when(encomendaMapper.converterParaResponse(encomenda)).thenReturn(null);
+
+        encomendaService.atualizarStatus(10L,
+                new AtualizarStatusEncomendaRequest(2L, StatusEncomenda.ENTREGUE, "Pagamento confirmado"));
+
+        assertThat(encomenda.getStatus()).isEqualTo(StatusEncomenda.ENTREGUE);
+        verify(historicoService).registrar(encomenda, funcionario, TipoOperacaoHistorico.MUDANCA_STATUS,
+                "EM_PRODUCAO", "ENTREGUE", "Pagamento confirmado");
+    }
+
+    @Test
     void naoDeveRegistrarHistoricoQuandoTransicaoForInvalida() {
         EncomendaEntity encomenda = encomenda(StatusEncomenda.SOLICITADA);
         when(encomendaRepository.buscarPorIdComBloqueio(10L)).thenReturn(Optional.of(encomenda));

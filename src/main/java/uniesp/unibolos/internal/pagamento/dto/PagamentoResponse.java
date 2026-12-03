@@ -7,6 +7,7 @@ import uniesp.unibolos.internal.pagamento.entity.FormaPagamento;
 
 public record PagamentoResponse(
         @JsonProperty("id_pagamento") Long idPagamento,
+        @JsonProperty("id_encomenda") Long idEncomenda,
         BigDecimal valor,
         LocalDateTime dataPagamento,
         FormaPagamento formaPagamento,

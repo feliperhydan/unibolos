@@ -21,6 +21,7 @@ import uniesp.unibolos.internal.pagamento.repository.PagamentoRepository;
 import uniesp.unibolos.shared.exception.RegraNegocioException;
 import uniesp.unibolos.shared.exception.RecursoNaoEncontradoException;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -106,6 +107,9 @@ public class EncomendaService {
         StatusEncomenda statusAnterior = encomenda.getStatus();
         StatusEncomenda novoStatus = request.status();
         validacaoService.validarTransicao(statusAnterior, novoStatus);
+        if (novoStatus == StatusEncomenda.ENTREGUE) {
+            validarPagamentoIntegral(encomenda);
+        }
         FuncionarioEntity responsavel = buscarFuncionario(request.id_funcionario());
 
         encomenda.alterarStatus(novoStatus);
@@ -153,6 +157,17 @@ public class EncomendaService {
     private FuncionarioEntity buscarFuncionario(Long id) {
         return funcionarioRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Funcionário", id));
+    }
+
+    private void validarPagamentoIntegral(EncomendaEntity encomenda) {
+        BigDecimal totalPago = pagamentoRepository.somarPagamentosAtivosPorEncomenda(
+                encomenda.getId_encomenda());
+        if (totalPago.compareTo(encomenda.getValorTotal()) < 0) {
+            BigDecimal saldoPendente = encomenda.getValorTotal().subtract(totalPago);
+            throw new RegraNegocioException(
+                    "A encomenda só pode ser entregue após a quitação integral. Saldo pendente: "
+                            + saldoPendente + ".");
+        }
     }
 
     private void validarPeriodo(EncomendaFiltro filtro) {

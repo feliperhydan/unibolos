@@ -16,6 +16,7 @@ public final class PagamentoMapper {
     public static PagamentoResponse paraResposta(PagamentoEntity pagamento) {
         return new PagamentoResponse(
                 pagamento.getIdPagamento(),
+                pagamento.getEncomenda().getId_encomenda(),
                 pagamento.getValor(),
                 pagamento.getDataPagamento(),
                 pagamento.getFormaPagamento(),

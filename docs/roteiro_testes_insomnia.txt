@@ -1,0 +1,646 @@
+UNIBOLOS — ROTEIRO DE TESTES REST PARA INSOMNIA
+================================================
+
+Objetivo
+--------
+Percorrer em ordem os recursos e regras de negócio disponíveis na API UniBolos.
+Os exemplos usam uma encomenda principal para testar edição, pagamentos, status e
+histórico, além de uma encomenda separada para testar atrasos e cancelamento.
+
+Pré-requisitos
+--------------
+1. Inicie o PostgreSQL na raiz do projeto:
+   docker compose up -d postgres
+2. Inicie a aplicação:
+   ./mvnw spring-boot:run
+3. No Insomnia, crie uma coleção chamada "UniBolos - Apresentação".
+4. Não é necessário criar ambiente ou configurar variáveis no Insomnia. Cada
+   chamada abaixo tem a URL completa e o corpo pronto para cadastrar.
+5. Quando uma URL ou corpo mostrar um marcador como <ID_CLIENTE>, substitua-o
+   pelo número retornado pela chamada anterior. Remova os sinais < > ao
+   substituir. Por exemplo, id_cliente: <ID_CLIENTE> deve virar id_cliente: 3.
+   Nos corpos JSON, selecione Body > JSON.
+6. Os cadastros ficam no banco local. Se um cadastro retornar 409, troque o CPF,
+   e-mail e telefone por valores ainda não utilizados e repita.
+
+Convenções do roteiro
+---------------------
+- Cada item informa método, URL, corpo (quando necessário) e resultado esperado.
+- IDs: o cadastro de cliente não retorna ID. Consulte a lista e copie o id do
+  cliente pelo e-mail. Funcionário, encomenda e pagamento retornam seus IDs.
+- Valores esperados: salvo indicação em contrário, criação retorna 201; consulta
+  e alteração bem-sucedidas retornam 200; inativar/ativar retorna 200.
+- Erros de validação retornam 400; duplicidade retorna 409; regra de negócio
+  retorna 422; recurso inexistente retorna 404.
+
+
+1. CLIENTES
+-----------
+
+1.1 Listar clientes ativos e conferir paginação
+Método: GET
+URL: http://localhost:8080/clientes?page=0&size=10
+Body: sem corpo
+Esperado: 200, resposta paginada. A lista contém apenas clientes ativos.
+
+1.2 Criar cliente
+Método: POST
+URL: http://localhost:8080/clientes
+Body:
+{
+  "nome": "Cliente Apresentação",
+  "cpf": "529.982.247-25",
+  "telefone": "85987654321",
+  "email": "cliente.apresentacao@example.com",
+  "endereco": "Rua de Teste, 123, Fortaleza - CE"
+}
+Esperado: 201. A resposta contém os dados do cliente, mas não o ID.
+
+1.3 Localizar o cliente criado
+Método: GET
+URL: http://localhost:8080/clientes?page=0&size=50
+Body: sem corpo
+Copie o campo id do registro com e-mail cliente.apresentacao@example.com e
+substitua <ID_CLIENTE> pelo número encontrado nas próximas URLs e corpos.
+
+1.4 Consultar cliente por ID
+Método: GET
+URL: http://localhost:8080/clientes/<ID_CLIENTE>
+Body: sem corpo
+Esperado: 200 com os dados completos e ativo=true.
+
+1.5 Atualizar nome, e-mail e telefone
+Método: PUT
+URL: http://localhost:8080/clientes/<ID_CLIENTE>
+Body:
+{
+  "nome": "Cliente Apresentação Atualizado",
+  "email": "cliente.apresentacao@example.com",
+  "telefone": "85987654321"
+}
+Esperado: 200. CPF e endereço não fazem parte do contrato de edição.
+
+1.6 Inativar cliente
+Método: PATCH
+URL: http://localhost:8080/clientes/<ID_CLIENTE>/inativar
+Body: sem corpo
+Esperado: 200 com ativo=false. O cliente deixa de aparecer na listagem de ativos.
+
+Método: GET
+URL: http://localhost:8080/clientes?page=0&size=50
+Body: sem corpo
+Esperado: 200; o cliente inativado não aparece nesta lista.
+
+1.7 Reativar cliente
+Método: PATCH
+URL: http://localhost:8080/clientes/<ID_CLIENTE>/ativar
+Body: sem corpo
+Esperado: 200 com ativo=true.
+
+1.8 Validar campos obrigatórios
+Método: POST
+URL: http://localhost:8080/clientes
+Body:
+{
+  "nome": "",
+  "cpf": "529.982.247-25",
+  "telefone": "85987654321",
+  "email": "cliente.invalido@example.com",
+  "endereco": "Rua de Teste"
+}
+Esperado: 400 com detalhes dos campos inválidos.
+
+1.9 Validar duplicidade
+Método: POST
+URL: http://localhost:8080/clientes
+Body:
+{
+  "nome": "Cliente Duplicado",
+  "cpf": "529.982.247-25",
+  "telefone": "85987654321",
+  "email": "cliente.apresentacao@example.com",
+  "endereco": "Rua de Teste"
+}
+Esperado: 409 por CPF, telefone ou e-mail já cadastrado.
+
+
+2. FUNCIONÁRIOS
+---------------
+
+2.1 Criar funcionário responsável pelos testes
+Método: POST
+URL: http://localhost:8080/funcionarios
+Body:
+{
+  "nome": "Funcionário Apresentação",
+  "cargo": "Atendente",
+  "email": "funcionario.apresentacao@example.com",
+  "telefone": "85987654322"
+}
+Esperado: 201 com id_funcionario. Copie o valor para <ID_FUNCIONARIO>.
+
+2.2 Listar funcionários ativos com paginação
+Método: GET
+URL: http://localhost:8080/funcionarios?page=0&size=10
+Body: sem corpo
+Esperado: 200 com uma página de funcionários ativos.
+
+2.3 Consultar funcionário por ID
+Método: GET
+URL: http://localhost:8080/funcionarios/<ID_FUNCIONARIO>
+Body: sem corpo
+Esperado: 200 com dados do funcionário e ativo=true.
+
+2.4 Atualizar funcionário
+Método: PUT
+URL: http://localhost:8080/funcionarios/<ID_FUNCIONARIO>
+Body:
+{
+  "nome": "Funcionário Apresentação Atualizado",
+  "cargo": "Atendente Sênior",
+  "email": "funcionario.apresentacao@example.com",
+  "telefone": "85987654322"
+}
+Esperado: 200 com os dados atualizados. E-mail e telefone não podem pertencer
+a outro funcionário.
+
+2.5 Inativar funcionário
+Método: PATCH
+URL: http://localhost:8080/funcionarios/<ID_FUNCIONARIO>/inativar
+Body: sem corpo
+Esperado: 200 com ativo=false.
+
+2.6 Confirmar que funcionário inativo sai da listagem
+Método: GET
+URL: http://localhost:8080/funcionarios?page=0&size=50
+Body: sem corpo
+Esperado: 200; o funcionário inativado não aparece.
+
+2.7 Reativar funcionário
+Método: PATCH
+URL: http://localhost:8080/funcionarios/<ID_FUNCIONARIO>/ativar
+Body: sem corpo
+Esperado: 200 com ativo=true.
+
+2.8 Validar dados obrigatórios
+Método: POST
+URL: http://localhost:8080/funcionarios
+Body:
+{
+  "nome": "",
+  "cargo": "Atendente",
+  "email": "email-invalido",
+  "telefone": "85987654323"
+}
+Esperado: 400.
+
+2.9 Validar unicidade de e-mail/telefone
+Método: POST
+URL: http://localhost:8080/funcionarios
+Body:
+{
+  "nome": "Funcionário Duplicado",
+  "cargo": "Atendente",
+  "email": "funcionario.apresentacao@example.com",
+  "telefone": "85987654322"
+}
+Esperado: 409 por e-mail ou telefone já cadastrado.
+
+3. ENCOMENDAS — CRIAÇÃO, CONSULTAS E FILTROS
+--------------------------------------------
+
+3.1 Confirmar a recusa de cliente inativo
+Método: PATCH
+URL: http://localhost:8080/clientes/<ID_CLIENTE>/inativar
+Body: sem corpo
+Esperado: 200 com ativo=false.
+
+Método: POST
+URL: http://localhost:8080/encomendas
+Body:
+{
+  "id_cliente": <ID_CLIENTE>,
+  "id_funcionario": <ID_FUNCIONARIO>,
+  "descricao": "Pedido para testar cliente inativo",
+  "quantidade": 1,
+  "valorTotal": 100.00,
+  "dataEntrega": "2099-12-31",
+  "observacoes": "Este pedido deve ser recusado"
+}
+Esperado: 422, pois um cliente inativo não pode receber novas encomendas.
+
+Método: PATCH
+URL: http://localhost:8080/clientes/<ID_CLIENTE>/ativar
+Body: sem corpo
+Esperado: 200 com ativo=true. Continue com o cadastro válido.
+
+3.2 Criar encomenda principal
+Método: POST
+URL: http://localhost:8080/encomendas
+Body:
+{
+  "id_cliente": <ID_CLIENTE>,
+  "id_funcionario": <ID_FUNCIONARIO>,
+  "descricao": "Bolo de chocolate para apresentação",
+  "quantidade": 1,
+  "valorTotal": 250.00,
+  "dataEntrega": "2099-12-31",
+  "observacoes": "Decoração simples"
+}
+Esperado: 201 com status SOLICITADA e id_encomenda. Copie para <ID_ENCOMENDA>.
+O evento CRIACAO deve ser incluído no histórico automaticamente.
+
+3.3 Consultar encomenda por ID
+Método: GET
+URL: http://localhost:8080/encomendas/<ID_ENCOMENDA>
+Body: sem corpo
+Esperado: 200 com cliente, funcionário, valores, entrega e status.
+
+3.4 Listar encomendas com paginação
+Método: GET
+URL: http://localhost:8080/encomendas?page=0&size=10
+Body: sem corpo
+Esperado: 200 com uma página de encomendas.
+
+3.5 Filtrar por cliente
+Método: GET
+URL: http://localhost:8080/encomendas?idCliente=<ID_CLIENTE>&page=0&size=10
+Body: sem corpo
+Esperado: 200 com encomendas do cliente informado.
+
+3.6 Filtrar por status
+Método: GET
+URL: http://localhost:8080/encomendas?status=SOLICITADA&page=0&size=10
+Body: sem corpo
+Esperado: 200. Troque o status por ORCAMENTO_ENVIADO, CONFIRMADA,
+EM_PRODUCAO, ENTREGUE ou CANCELADA para consultar outros estados.
+
+3.7 Filtrar por período da data de entrega
+Método: GET
+URL: http://localhost:8080/encomendas?dataInicio=2099-01-01&dataFim=2099-12-31&tipoData=ENTREGA
+Body: sem corpo
+Esperado: 200 com encomendas cuja entrega está nesse período.
+
+3.8 Filtrar por período da data do pedido
+Método: GET
+URL: http://localhost:8080/encomendas?dataInicio=2020-01-01&dataFim=2099-12-31&tipoData=PEDIDO
+Body: sem corpo
+Esperado: 200. tipoData aceita PEDIDO ou ENTREGA.
+
+3.9 Validar intervalo de datas invertido
+Método: GET
+URL: http://localhost:8080/encomendas?dataInicio=2099-12-31&dataFim=2099-01-01
+Body: sem corpo
+Esperado: 422, pois a data inicial é posterior à final.
+
+3.10 Criar uma encomenda com entrega vencida
+Método: POST
+URL: http://localhost:8080/encomendas
+Body:
+{
+  "id_cliente": <ID_CLIENTE>,
+  "id_funcionario": <ID_FUNCIONARIO>,
+  "descricao": "Encomenda vencida para teste",
+  "quantidade": 1,
+  "valorTotal": 50.00,
+  "dataEntrega": "2020-01-01",
+  "observacoes": "Será cancelada após consulta de atrasadas"
+}
+Esperado: 201. Copie id_encomenda para <ID_ENCOMENDA_ATRASADA>.
+
+3.11 Criar encomenda para testar status CANCELADA
+Método: POST
+URL: http://localhost:8080/encomendas
+Body:
+{
+  "id_cliente": <ID_CLIENTE>,
+  "id_funcionario": <ID_FUNCIONARIO>,
+  "descricao": "Encomenda cancelada por transição de status",
+  "quantidade": 1,
+  "valorTotal": 75.00,
+  "dataEntrega": "2099-12-31",
+  "observacoes": "Teste do status CANCELADA"
+}
+Esperado: 201. Copie id_encomenda para
+<ID_ENCOMENDA_CANCELADA_STATUS>.
+
+3.12 Listar encomendas atrasadas
+Método: GET
+URL: http://localhost:8080/encomendas/atrasadas?page=0&size=50
+Body: sem corpo
+Esperado: 200 e a encomenda recém-criada aparece com status SOLICITADA. A lista
+exclui encomendas ENTREGUE ou CANCELADA.
+
+
+4. ENCOMENDAS — EDIÇÃO E VALIDAÇÃO
+----------------------------------
+
+4.1 Editar a encomenda principal
+Método: PUT
+URL: http://localhost:8080/encomendas/<ID_ENCOMENDA>
+Body:
+{
+  "id_funcionario": <ID_FUNCIONARIO>,
+  "descricao": "Bolo de chocolate atualizado",
+  "quantidade": 2,
+  "valorTotal": 250.00,
+  "dataEntrega": "2099-12-31",
+  "observacoes": "Adicionar decoração dourada",
+  "motivo": "Ajuste solicitado pelo cliente"
+}
+Esperado: 200. O histórico deve receber um evento EDICAO. motivo aceita até
+1.000 caracteres.
+
+4.2 Validar transição de status inválida
+Método: PATCH
+URL: http://localhost:8080/encomendas/<ID_ENCOMENDA>/status
+Body:
+{
+  "id_funcionario": <ID_FUNCIONARIO>,
+  "status": "ENTREGUE",
+  "motivo": "Tentativa de pular etapas"
+}
+Esperado: 422. A encomenda está SOLICITADA e não pode ir diretamente para
+ENTREGUE.
+
+5. PAGAMENTOS E FLUXO DE STATUS
+-------------------------------
+
+5.1 Registrar pagamento parcial na encomenda principal
+Método: POST
+URL: http://localhost:8080/pagamentos
+Body:
+{
+  "id_encomenda": <ID_ENCOMENDA>,
+  "valor": 100.00,
+  "formaPagamento": "PIX"
+}
+Esperado: 201. A resposta informa estornado=false e estornadoEm=null.
+Copie id_pagamento para <ID_PAGAMENTO>.
+Formas aceitas: PIX, DINHEIRO, CARTAO_CREDITO, CARTAO_DEBITO, BOLETO e
+TRANSFERENCIA.
+
+5.2 Listar todos os pagamentos
+Método: GET
+URL: http://localhost:8080/pagamentos?page=0&size=10
+Body: sem corpo
+Esperado: 200 com uma página de pagamentos.
+
+5.3 Consultar pagamento por ID
+Método: GET
+URL: http://localhost:8080/pagamentos/<ID_PAGAMENTO>
+Body: sem corpo
+Esperado: 200 com valor, forma de pagamento e dados de estorno.
+
+5.4 Listar pagamentos da encomenda
+Método: GET
+URL: http://localhost:8080/pagamentos/encomenda/<ID_ENCOMENDA>?page=0&size=10
+Body: sem corpo
+Esperado: 200 com pagamentos associados à encomenda.
+
+5.5 Consultar resumo financeiro da encomenda
+Método: GET
+URL: http://localhost:8080/pagamentos/encomendas/<ID_ENCOMENDA>
+Body: sem corpo
+Esperado: 200 com statusPagamento PARCIAL, totalPago e saldoPendente.
+
+5.6 Corrigir o pagamento
+Método: PUT
+URL: http://localhost:8080/pagamentos/<ID_PAGAMENTO>
+Body:
+{
+  "valor": 120.00,
+  "formaPagamento": "DINHEIRO"
+}
+Esperado: 200. O resumo continua PARCIAL e os valores são recalculados.
+
+5.7 Testar bloqueio de valor acima do total da encomenda
+Método: POST
+URL: http://localhost:8080/pagamentos
+Body:
+{
+  "id_encomenda": <ID_ENCOMENDA>,
+  "valor": 200.00,
+  "formaPagamento": "PIX"
+}
+Esperado: 422, pois 120 + 200 ultrapassa o valor total de 250.
+
+5.7a Validar forma de pagamento inválida
+Método: POST
+URL: http://localhost:8080/pagamentos
+Body:
+{
+  "id_encomenda": <ID_ENCOMENDA>,
+  "valor": 10.00,
+  "formaPagamento": "CREDITO_LOJA"
+}
+Esperado: 400, pois CREDITO_LOJA não pertence às formas aceitas.
+
+5.8 Estornar o pagamento corrigido
+Método: PATCH
+URL: http://localhost:8080/pagamentos/<ID_PAGAMENTO>/estorno
+Body: sem corpo
+Esperado: 200 com estornado=true e estornadoEm preenchido. Copie o timestamp
+para comparar com o GET seguinte.
+
+5.9 Consultar novamente o pagamento estornado
+Método: GET
+URL: http://localhost:8080/pagamentos/<ID_PAGAMENTO>
+Body: sem corpo
+Esperado: 200 com estornado=true e o mesmo estornadoEm retornado no PATCH.
+
+5.10 Confirmar que o saldo foi recalculado
+Método: GET
+URL: http://localhost:8080/pagamentos/encomendas/<ID_ENCOMENDA>
+Body: sem corpo
+Esperado: 200 com statusPagamento PENDENTE e totalPago zero para essa encomenda.
+
+5.11 Confirmar que pagamento estornado não pode ser estornado outra vez
+Método: PATCH
+URL: http://localhost:8080/pagamentos/<ID_PAGAMENTO>/estorno
+Body: sem corpo
+Esperado: 422.
+
+5.12 Registrar pagamento integral após o estorno
+Método: POST
+URL: http://localhost:8080/pagamentos
+Body:
+{
+  "id_encomenda": <ID_ENCOMENDA>,
+  "valor": 250.00,
+  "formaPagamento": "CARTAO_CREDITO"
+}
+Esperado: 201. Copie id_pagamento para <ID_PAGAMENTO_FINAL>.
+
+5.13 Verificar situação PAGO
+Método: GET
+URL: http://localhost:8080/pagamentos/encomendas/<ID_ENCOMENDA>
+Body: sem corpo
+Esperado: 200 com statusPagamento PAGO, totalPago 250.00 e saldoPendente zero.
+
+5.14 Avançar para orçamento enviado
+Método: PATCH
+URL: http://localhost:8080/encomendas/<ID_ENCOMENDA>/status
+Body:
+{
+  "id_funcionario": <ID_FUNCIONARIO>,
+  "status": "ORCAMENTO_ENVIADO",
+  "motivo": "Orçamento enviado ao cliente"
+}
+Esperado: 200.
+
+5.15 Confirmar a encomenda
+Método: PATCH
+URL: http://localhost:8080/encomendas/<ID_ENCOMENDA>/status
+Body:
+{
+  "id_funcionario": <ID_FUNCIONARIO>,
+  "status": "CONFIRMADA",
+  "motivo": "Cliente aprovou o orçamento"
+}
+Esperado: 200.
+
+5.16 Iniciar produção
+Método: PATCH
+URL: http://localhost:8080/encomendas/<ID_ENCOMENDA>/status
+Body:
+{
+  "id_funcionario": <ID_FUNCIONARIO>,
+  "status": "EM_PRODUCAO",
+  "motivo": "Produção iniciada"
+}
+Esperado: 200.
+
+5.17 Marcar como entregue
+Método: PATCH
+URL: http://localhost:8080/encomendas/<ID_ENCOMENDA>/status
+Body:
+{
+  "id_funcionario": <ID_FUNCIONARIO>,
+  "status": "ENTREGUE",
+  "motivo": "Pedido entregue ao cliente"
+}
+Esperado: 200. ENTREGUE é um status final.
+
+5.18 Confirmar bloqueio de edição após finalização
+Método: PUT
+URL: http://localhost:8080/encomendas/<ID_ENCOMENDA>
+Body:
+{
+  "id_funcionario": <ID_FUNCIONARIO>,
+  "descricao": "Tentativa de edição após entrega",
+  "quantidade": 2,
+  "valorTotal": 250.00,
+  "dataEntrega": "2099-12-31",
+  "observacoes": "Não deve salvar"
+}
+Esperado: 422, porque encomendas entregues não podem ser alteradas.
+
+
+6. HISTÓRICO DA ENCOMENDA PRINCIPAL
+-----------------------------------
+
+6.1 Consultar histórico completo
+Método: GET
+URL: http://localhost:8080/encomendas/<ID_ENCOMENDA>/historico?page=0&size=20
+Body: sem corpo
+Esperado: 200 com eventos CRIACAO, EDICAO e MUDANCA_STATUS em ordem mais
+recente primeiro. Cada evento informa tipo, status anterior/novo, responsável,
+data e observação.
+
+6.2 Consultar histórico paginado
+Método: GET
+URL: http://localhost:8080/encomendas/<ID_ENCOMENDA>/historico?page=0&size=2
+Body: sem corpo
+Esperado: 200 com no máximo dois registros e metadados de paginação.
+
+As observações de histórico aceitam até 1.000 caracteres. Para testar o limite
+pela interface, repita a edição do item 4.1 antes de avançar o status e use um
+motivo com exatamente 1.000 caracteres; depois consulte o histórico e confirme
+que o texto foi persistido integralmente. Motivo acima de 1.000 caracteres
+retorna 400.
+
+
+7. ENCOMENDA ATRASADA E CANCELAMENTO
+------------------------------------
+
+7.1 Cancelar encomenda atrasada
+Método: PATCH
+URL: http://localhost:8080/encomendas/<ID_ENCOMENDA_ATRASADA>/cancelar
+Body:
+{
+  "id_funcionario": <ID_FUNCIONARIO>,
+  "motivo": "Cancelada durante o roteiro de apresentação"
+}
+Esperado: 200 com status CANCELADA.
+
+7.2 Consultar histórico do cancelamento
+Método: GET
+URL: http://localhost:8080/encomendas/<ID_ENCOMENDA_ATRASADA>/historico
+Body: sem corpo
+Esperado: 200 com eventos CRIACAO e CANCELAMENTO.
+
+7.3 Confirmar que canceladas não aparecem como atrasadas
+Método: GET
+URL: http://localhost:8080/encomendas/atrasadas?page=0&size=50
+Body: sem corpo
+Esperado: 200; a encomenda cancelada não deve aparecer.
+
+7.4 Testar CANCELADA pela rota de transição de status
+Método: PATCH
+URL: http://localhost:8080/encomendas/<ID_ENCOMENDA_CANCELADA_STATUS>/status
+Body:
+{
+  "id_funcionario": <ID_FUNCIONARIO>,
+  "status": "CANCELADA",
+  "motivo": "Cancelamento via atualização de status"
+}
+Esperado: 200 com status CANCELADA. Esta chamada testa o status terminal pela
+rota de transição; a chamada 7.1 testa a rota específica /cancelar.
+
+7.5 Consultar histórico do cancelamento por status
+Método: GET
+URL: http://localhost:8080/encomendas/<ID_ENCOMENDA_CANCELADA_STATUS>/historico
+Body: sem corpo
+Esperado: 200 com evento CANCELAMENTO.
+
+
+8. RESUMO DAS REGRAS E STATUS ESPERADOS
+---------------------------------------
+- Cliente: criação 201; leitura/edição/ativação 200; validação 400; duplicidade
+  409. Listagem retorna clientes ativos.
+- Funcionário: criação 201; validação 400. O endpoint de criação retorna
+  id_funcionario.
+- Encomenda: criação 201; consulta/edição/transição/cancelamento 200; transição
+  inválida, cliente inativo ou edição de encomenda finalizada 422.
+- Fluxo normal de status: SOLICITADA -> ORCAMENTO_ENVIADO -> CONFIRMADA ->
+  EM_PRODUCAO -> ENTREGUE. CANCELADA pode ser alcançada antes de um estado final.
+- Pagamento: registro 201; consulta/edição/estorno 200; valor total acima do
+  valor da encomenda ou operação sobre pagamento estornado 422.
+- Resumo financeiro: sem pagamentos ativos = PENDENTE; pagamento parcial =
+  PARCIAL; total pago igual ao valor da encomenda = PAGO.
+- Histórico: criação, edição, mudança de status e cancelamento são registrados
+  automaticamente; consulta de encomenda inexistente retorna 404.
+
+8.1 Validar respostas para recursos inexistentes
+Método: GET
+URL: http://localhost:8080/clientes/99999999
+Body: sem corpo
+Método: GET
+URL: http://localhost:8080/encomendas/99999999
+Body: sem corpo
+Método: GET
+URL: http://localhost:8080/pagamentos/99999999
+Body: sem corpo
+Método: GET
+URL: http://localhost:8080/encomendas/99999999/historico
+Body: sem corpo
+Esperado em cada request: 404 com ProblemDetail. A resposta identifica o
+recurso inexistente e, quando aplicável, seu identificador.
+
+Encerramento
+------------
+Para parar a aplicação, interrompa o processo que executa ./mvnw spring-boot:run.
+Para parar o PostgreSQL sem apagar os dados, use:
+   docker compose down
+Não use docker compose down --volumes se quiser preservar os dados locais.
